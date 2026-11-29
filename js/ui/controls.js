@@ -9,6 +9,7 @@
       this.method = 'contiguous';
       this.freeSpaceMode = 'bitmap';
       this.dirMode = 'single';
+      this.activePage = 'home';
       this.playbackSpeed = 1200;
       this.isPlaying = false;
       this.playInterval = null;
@@ -33,24 +34,75 @@
 
     init() {
       this.bindEvents();
+      this.bindRouting();
+      this.updateCustomBlocksVisibility();
       this.runSimulation();
       this.goToStep(0);
+      this.handleRouting();
 
       setTimeout(() => {
         if (window.FileBlock.ui.charts) {
           window.FileBlock.ui.charts.init();
           this.refreshAll();
+          if (this.activePage === 'komparasi') {
+            window.FileBlock.ui.charts.resize();
+          }
         }
       }, 150);
     }
 
+    bindRouting() {
+      window.addEventListener('hashchange', () => {
+        window.scrollTo(0, 0);
+        this.handleRouting();
+      });
+    }
+
+    handleRouting() {
+      const rawHash = (location.hash || '#home').slice(1).toLowerCase();
+      const validPages = ['home', 'alokasi', 'freespace', 'direktori', 'komparasi'];
+      this.activePage = validPages.includes(rawHash) ? rawHash : 'home';
+
+      validPages.forEach(pg => {
+        const viewEl = document.getElementById(`view-${pg}`);
+        if (viewEl) {
+          viewEl.classList.toggle('hidden', pg !== this.activePage);
+        }
+      });
+
+      document.querySelectorAll('.nav-link').forEach(link => {
+        const pageAttr = link.getAttribute('data-page');
+        const href = (link.getAttribute('href') || '').replace('#', '');
+        const isActive = (pageAttr === this.activePage || href === this.activePage);
+        link.classList.toggle('active', isActive);
+        link.classList.toggle('on', isActive);
+      });
+
+      const pageTitles = {
+        home: 'FileBlock - Simulator Alokasi File System',
+        alokasi: 'Alokasi File - FileBlock',
+        freespace: 'Free Space - FileBlock',
+        direktori: 'Struktur Direktori - FileBlock',
+        komparasi: 'Komparasi - FileBlock'
+      };
+      document.title = pageTitles[this.activePage] || 'FileBlock';
+
+      if (this.activePage === 'komparasi') {
+        setTimeout(() => {
+          if (window.FileBlock.ui.charts && typeof window.FileBlock.ui.charts.resize === 'function') {
+            window.FileBlock.ui.charts.resize();
+          }
+        }, 50);
+      }
+    }
+
     bindEvents() {
       document.querySelectorAll('.nav-link').forEach(link => {
-        link.addEventListener('click', (e) => {
-          e.preventDefault();
-          const target = link.getAttribute('data-target');
-          if (target) {
-            this.scrollToSection(target);
+        link.addEventListener('click', () => {
+          const href = link.getAttribute('href');
+          const page = link.getAttribute('data-page') || (href ? href.replace('#', '') : null);
+          if (page) {
+            location.hash = `#${page}`;
           }
         });
       });
@@ -59,6 +111,7 @@
         btn.addEventListener('click', () => {
           this.method = btn.getAttribute('data-method') || 'contiguous';
           this.updateMethodTabs();
+          this.updateCustomBlocksVisibility();
           this.runSimulation();
         });
       });
@@ -114,6 +167,23 @@
         });
       }
 
+      const btnRand = document.getElementById('btn-randomize-blocks');
+      if (btnRand) {
+        btnRand.addEventListener('click', () => {
+          const step = this.getCurrentStep();
+          if (!step) return;
+          const freeBlocks = step.blocks.filter(b => b.status === 'free' || b.status === 'hole').map(b => b.index);
+          const sizeInp = document.getElementById('input-file-size');
+          const sizeKB = sizeInp ? Math.max(1, Number(sizeInp.value) || 4) : 4;
+          const needed = Math.ceil(sizeKB / this.currentInput.blockKB);
+          if (freeBlocks.length < needed) return;
+          const shuffled = [...freeBlocks].sort(() => Math.random() - 0.5);
+          const chosen = shuffled.slice(0, needed).sort((a, b) => a - b);
+          const customInp = document.getElementById('input-custom-blocks');
+          if (customInp) customInp.value = chosen.join(', ');
+        });
+      }
+
       const btnClear = document.getElementById('btn-clear-disk');
       if (btnClear) {
         btnClear.addEventListener('click', (e) => {
@@ -126,20 +196,10 @@
           if (nameInp) nameInp.value = 'A';
           const sizeInp = document.getElementById('input-file-size');
           if (sizeInp) sizeInp.value = '10';
+          const customInp = document.getElementById('input-custom-blocks');
+          if (customInp) customInp.value = '';
         });
       }
-    }
-
-    scrollToSection(sectionId) {
-      const el = document.getElementById(sectionId);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-
-      document.querySelectorAll('.nav-link').forEach(link => {
-        const t = link.getAttribute('data-target');
-        link.classList.toggle('active', t === sectionId);
-      });
     }
 
     runSimulation() {
@@ -213,8 +273,18 @@
     updateMethodTabs() {
       document.querySelectorAll('.method-tab-btn').forEach(btn => {
         const m = btn.getAttribute('data-method');
-        btn.classList.toggle('active', m === this.method);
+        const isActive = (m === this.method);
+        btn.classList.toggle('active', isActive);
+        btn.classList.toggle('on', isActive);
       });
+      this.updateCustomBlocksVisibility();
+    }
+
+    updateCustomBlocksVisibility() {
+      const wrapper = document.getElementById('linked-custom-blocks-wrapper');
+      if (wrapper) {
+        wrapper.classList.toggle('hidden', this.method === 'contiguous');
+      }
     }
 
     prevStep() {
@@ -280,6 +350,7 @@
     handleAddFile() {
       const nameInp = document.getElementById('input-file-name');
       const sizeInp = document.getElementById('input-file-size');
+      const customInp = document.getElementById('input-custom-blocks');
 
       let name = nameInp ? nameInp.value.trim() : '';
       const sizeKB = sizeInp ? Math.max(1, Number(sizeInp.value) || 4) : 4;
@@ -296,14 +367,30 @@
         if (!name) name = `File${this.currentInput.ops.length + 1}`;
       }
 
-      this.currentInput.ops.push({
+      let customBlocks = null;
+      if (this.method !== 'contiguous' && customInp && customInp.value.trim()) {
+        const parts = customInp.value.split(/[,;\s]+/).map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n));
+        if (parts.length > 0) {
+          customBlocks = parts;
+        }
+      }
+
+      const op = {
         type: 'create',
         name,
         sizeKB
-      });
+      };
+      if (customBlocks) {
+        op.customBlocks = customBlocks;
+      }
 
+      this.currentInput.ops.push(op);
       this.runSimulation();
       this.goToStep(this.simulationResult.steps.length - 1);
+
+      if (customInp) {
+        customInp.value = '';
+      }
 
       if (nameInp) {
         const existingNames = this.currentInput.ops.filter(o => o.type === 'create').map(o => o.name);
