@@ -101,7 +101,7 @@ Skenario: Disk 12 blok, ukuran 4 KB (Total 48 KB). Operasi: `buat A (10KB)`, `bu
   - Sisa fragmentasi internal total: **3 KB** (A: 2 KB + C: 1 KB).
   - Biaya baca blok ke-4: **1 akses**.
 - **Linked Allocation (FAT)**:
-  - Berhasil mengalokasikan D menyebar pada blok bebas `[3, 4, 9, 10]`.
+  - Berhasil mengalokasikan D menyebar pada blok bebas `[2, 5, 7, 10]`.
   - Sisa fragmentasi internal total: **6 KB** (A: 2 KB + C: 1 KB + D: 3 KB).
   - Biaya baca blok ke-4: **4 akses**.
 - **Indexed Allocation (Inode)**:
