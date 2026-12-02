@@ -58,11 +58,11 @@ fileblock/
 
 | No | Nama                           | Peran                               | Rincian Tugas dan Kontribusi                                                     |
 |----|--------------------------------|-------------------------------------|----------------------------------------------------------------------------------|
-| 1  | Diwa Nisfiya Sya'bani          | Ketua, integrator, dev antarmuka    | Setup repositori, review code, deployment, `index.html`, `diskView.js`, dan `controls.js`           |
+| 1  | Diwa Nisfiya Sya'bani          | Ketua, integrator, dev antarmuka    | Setup repositori, review code, deployment, `index.html` dan `diskView.js`           |
 | 2  | Machdilhuda Barkah Gumilar     | Dev inti (core)                     | Model disk dan fungsi bantu bersama (`disk.js`)                                  |
 | 3  | Muhammad Noufal Rafsanjani     | Dev inti (core), QA dan dokumentasi | Runner simulasi dan metrik (`runner.js`), `README.md`, pengujian skenario        |
 | 4  | Deanka Rizq Gumilar            | Dev inti (modul), Modul A           | Alokasi Contiguous, Linked (FAT), Indexed (Inode) (`allocation.js`)              |
-| 5  | Muhammad Syahdan Husna Mubarok | Dev inti (modul), Modul B dan C     | Free space management (`freespace.js`), struktur direktori (`directory.js`)      |
+| 5  | Muhammad Syahdan Husna Mubarok | Dev inti (modul), Modul B dan C     | Free space management (`freespace.js`), struktur direktori (`directory.js`) dan `controls.js`     |
 | 6  | Tesah Haerani                  | Dev antarmuka                       | Grafik Chart.js (`charts.js`), styling (`style.css`)                             |
 
 ---
