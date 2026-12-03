@@ -16,7 +16,7 @@ FileBlock adalah aplikasi web interaktif (*Single Page Application*) yang memvis
    - Contiguous Allocation (First-Fit)
    - Linked Allocation (File Allocation Table / FAT)
    - Indexed Allocation (Inode / Blok Indeks)
-   - *Fitur Spesifik:* Visualisasi Peta Disk, Tabel FAT, Kartu Inode, dan **Defragmentasi Disk**.
+   - *Fitur Spesifik:* Visualisasi Peta Disk, Tabel FAT, dan Kartu Inode. *(Defragmentasi dibahas sebagai konsep penanganan fragmentasi eksternal, belum diimplementasikan di kode.)*
 2. **Modul B: Free Space Management**
    - Bitmap (Bit Array)
    - Linked List (Free List Pointer Chain)
@@ -111,9 +111,19 @@ Skenario: Disk 12 blok, ukuran 4 KB (Total 48 KB). Operasi: `buat A (10KB)`, `bu
 
 ---
 
-## 5. Cara Menjalankan
+## 5. Catatan & Batasan Implementasi
+
+- **Defragmentasi:** dibahas sebagai konsep penanganan fragmentasi eksternal pada Contiguous, belum diimplementasikan di kode.
+- **Indexed Allocation:** versi sederhana, satu level direct pointer di inode (tanpa indirect/multi-level index). Blok indeks tidak ditampilkan sebagai blok di peta disk.
+- **Pemilihan blok bebas (Linked & Indexed):** memakai urutan pseudo-acak deterministik (hash dari nama file) agar sebaran blok terlihat jelas. Bukan algoritma OS asli.
+- **Two-level Directory:** file dibagi dua secara otomatis ke `user1` dan `user2`.
+- **Tree-structured Directory:** file pertama ke `/`, kedua ke `/data`, sisanya ke `/data/arsip`. Pembagian ini hardcode untuk demonstrasi, bukan hasil input pengguna.
+- **Koneksi internet:** diperlukan agar grafik Chart.js tampil (dimuat dari CDN). Simulasi tetap berjalan tanpa internet.
+
+---
+
+## 6. Cara Menjalankan
 
 1. Buka folder proyek ini di komputer Anda.
 2. Klik dua kali file `index.html` pada browser apa saja (Google Chrome, Microsoft Edge, Mozilla Firefox, Safari).
-3. Tanpa instalasi dependensi, tanpa build tools, dan dapat langsung dibuka offline maupun via protokol `file://`.
-
+3. Tanpa instalasi dependensi dan tanpa build tools, cukup buka via protokol `file://`. **Butuh koneksi internet** karena Chart.js dimuat dari CDN; tanpa internet, simulasi tetap berjalan tetapi grafik tidak tampil.
