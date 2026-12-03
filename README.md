@@ -16,7 +16,7 @@ FileBlock adalah aplikasi web interaktif (*Single Page Application*) yang memvis
    - Contiguous Allocation (First-Fit)
    - Linked Allocation (File Allocation Table / FAT)
    - Indexed Allocation (Inode / Blok Indeks)
-   - *Fitur Spesifik:* Visualisasi Peta Disk, Tabel FAT, dan Kartu Inode. *(Defragmentasi dibahas sebagai konsep penanganan fragmentasi eksternal, belum diimplementasikan di kode.)*
+   - *Fitur Spesifik:* Visualisasi Peta Disk, Tabel FAT, Kartu Inode, dan **Defragmentasi Disk**.
 2. **Modul B: Free Space Management**
    - Bitmap (Bit Array)
    - Linked List (Free List Pointer Chain)
@@ -111,19 +111,35 @@ Skenario: Disk 12 blok, ukuran 4 KB (Total 48 KB). Operasi: `buat A (10KB)`, `bu
 
 ---
 
-## 5. Catatan & Batasan Implementasi
-
-- **Defragmentasi:** dibahas sebagai konsep penanganan fragmentasi eksternal pada Contiguous, belum diimplementasikan di kode.
-- **Indexed Allocation:** versi sederhana, satu level direct pointer di inode (tanpa indirect/multi-level index). Blok indeks tidak ditampilkan sebagai blok di peta disk.
-- **Pemilihan blok bebas (Linked & Indexed):** memakai urutan pseudo-acak deterministik (hash dari nama file) agar sebaran blok terlihat jelas. Bukan algoritma OS asli.
-- **Two-level Directory:** file dibagi dua secara otomatis ke `user1` dan `user2`.
-- **Tree-structured Directory:** file pertama ke `/`, kedua ke `/data`, sisanya ke `/data/arsip`. Pembagian ini hardcode untuk demonstrasi, bukan hasil input pengguna.
-- **Koneksi internet:** diperlukan agar grafik Chart.js tampil (dimuat dari CDN). Simulasi tetap berjalan tanpa internet.
-
----
-
-## 6. Cara Menjalankan
+## 5. Cara Menjalankan
 
 1. Buka folder proyek ini di komputer Anda.
 2. Klik dua kali file `index.html` pada browser apa saja (Google Chrome, Microsoft Edge, Mozilla Firefox, Safari).
-3. Tanpa instalasi dependensi dan tanpa build tools, cukup buka via protokol `file://`. **Butuh koneksi internet** karena Chart.js dimuat dari CDN; tanpa internet, simulasi tetap berjalan tetapi grafik tidak tampil.
+3. Tanpa instalasi dependensi dan tanpa build tools; dapat dibuka langsung via protokol `file://`.
+4. **Catatan koneksi:** Chart.js dimuat dari CDN (`cdn.jsdelivr.net`). Tanpa internet, seluruh simulasi tetap berjalan, tetapi grafik di menu Komparasi tidak tampil (tabel tetap tampil). Untuk benar-benar offline, unduh Chart.js ke `js/vendor/chart.umd.min.js` lalu ganti atribut `src` di `index.html`.
+
+---
+
+## 6. Fitur Defragmentasi
+
+Tombol **Defragmentasi Disk** (menu Alokasi File, di bawah form Tambah File) menambahkan langkah `defrag` ke daftar operasi. Cara kerjanya (compaction):
+
+1. File diurutkan berdasarkan posisi blok pertamanya di disk.
+2. Blok tiap file ditempatkan berurutan mulai dari blok #0; urutan logis blok dalam satu file dipertahankan.
+3. Semua ruang bebas (termasuk *hole*) menyatu di akhir disk.
+4. Tabel FAT (Linked) dan pointer Inode (Indexed) ikut diperbarui; status "fragmentasi eksternal" di Contiguous direset.
+
+Efek paling terlihat ada di Contiguous: alokasi yang tadinya gagal karena fragmentasi eksternal bisa berhasil setelah defragmentasi. Pada Linked/Indexed defragmentasi tidak mengubah biaya akses, hanya merapikan letak blok.
+
+---
+
+## 7. Batasan & Penyederhanaan Simulasi
+
+Agar tidak salah klaim saat presentasi, berikut hal-hal yang sengaja disederhanakan:
+
+- **Indexed** hanya memakai *direct pointer* (satu level). Indirect/double/triple indirect seperti pada Unix/ext belum ada. Inode disimpan di tabel terpisah dan tidak menempati blok pada peta disk.
+- **Pemilihan blok Linked/Indexed** memakai hash nama file (bukan algoritma OS sungguhan) supaya blok tampak tersebar secara konsisten.
+- **Model memori** disederhanakan: pointer 4 byte; Contiguous 8 byte/file; Indexed 64 byte/inode; Bitmap ⌈N/8⌉ byte; Grouping dengan ukuran grup tetap 4.
+- **Two-level & Tree-structured**: pembagian file ke `user1`/`user2` (separuh-separuh) dan ke `/`, `/data`, `/data/arsip` (berdasarkan urutan file) adalah aturan tetap untuk ilustrasi, bukan hasil pengaturan pengguna.
+- **Nama file kembar** ditolak pada tahap alokasi (`NAME_COLLISION`) di semua metode. Akibatnya metrik `conflictCount` di Modul C selalu 0 pada alur normal aplikasi; demonstrasi tabrakan nama Single-level vs Two-level bersifat konseptual.
+- Biaya akses Linked dibatasi jumlah blok file terbesar yang aktif (`min(N, blok terbanyak)`), sehingga jika semua file lebih pendek dari N, biayanya lebih kecil dari N.
